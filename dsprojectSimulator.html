@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visual Stack Simulator</title>
+    
+  <style>
+  body {
+            font-family: 'Roboto Mono', monospace;
+            /* NEW: Base dark blue for the canvas background */
+            background-color: #0c182a; /* Deep dark blue */
+            color: #c9d1d9; 
+            display: grid;
+            place-items: center;
+            min-height: 100vh;
+            padding: 3rem 1rem;
+            text-align: center;
+            position: relative;
+            box-sizing: border-box; 
+            background-attachment: fixed;
+        }
+
+        /* NEW: Canvas background styling */
+        #networkBackground {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1; /* Ensure it stays behind all content */
+            display: block; /* Remove any default canvas margins/padding */
+        }
+
+        .container {
+            width: 90%;
+            max-width: 600px;
+            padding: 2.5rem;
+            /* NEW: Darker container background to contrast with network */
+            background-color: rgba(10, 25, 40, 0.95); /* Semi-transparent dark blue */
+            border: 1px solid rgba(48, 54, 61, 0.7); /* Softer border */
+            border-radius: 8px; /* Slightly softer corners */
+            position: relative;
+            z-index: 1; /* Ensure it sits above the canvas */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); /* More prominent shadow */
+            transform: perspective(1200px) rotateX(2deg) rotateY(-2deg);
+            transition: all 0.3s ease;
+        }
+        
+        .container:hover {
+            transform: perspective(1200px) rotateX(0deg) rotateY(0deg) scale(1.02);
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.8);
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 1.5rem;
+            /* Keep the bright blue */
+            color: #58a6ff;
+            font-weight: 500;
+        }
+
+        #expressionInput {
+            width: calc(100% - 24px);
+            padding: 12px;
+            font-size: 1.2rem;
+            font-family: 'Roboto Mono', monospace;
+            /* NEW: Match input background to overall dark theme */
+            background-color: #0d1117; 
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: #c9d1d9;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        #expressionInput:focus {
+            outline: none;
+            border-color: #58a6ff;
+            box-shadow: 0 0 10px rgba(88, 166, 255, 0.3);
+        }
+
+        #expressionInput::placeholder {
+            color: #484f58;
+            font-style: italic;
+        }
+
+        #controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 1.5rem;
+        }
+
+        #startButton, #resetButton, #nextButton {
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: 'Roboto Mono', monospace;
+            border: 2px solid;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-color: transparent;
+            box-shadow: none;
+        }
+        
+        /* Keep button colors for visibility against dark background */
+        #startButton { color: #2ea043; border-color: #2ea043; }
+        #startButton:hover { background-color: #2ea043; color: #0d1117; }
+
+        #nextButton { color: #f1e05a; border-color: #f1e05a; display: none; }
+        #nextButton:hover { background-color: #f1e05a; color: #0d1117; }
+
+        #resetButton { color: #da3633; border-color: #da3633; }
+        #resetButton:hover { background-color: #da3633; color: #fff; }
+
+        #expressionDisplay {
+            font-size: 1.8rem;
+            font-family: 'Roboto Mono', monospace;
+            margin-bottom: 1rem;
+            word-wrap: break-word;
+            padding: 10px;
+            background-color: #0d1117; /* Match input background */
+            border: 1px dashed #30363d;
+            border-radius: 5px;
+            min-height: 1.8rem;
+        }
+        
+        .highlight {
+            background-color: #c9d1d9; 
+            color: #0d1117; 
+            padding: 2px 0;
+            border-radius: 0; 
+        }
+
+        .stack-container {
+            display: flex;
+            flex-direction: column-reverse; 
+            justify-content: flex-start;
+            align-items: center; 
+            width: 150px; 
+            min-height: 200px; 
+            max-height: 300px; 
+            margin: 2rem auto 1rem auto; 
+            /* NEW: Match stack container background */
+            background-color: #0d1117; 
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 5px;
+            box-sizing: border-box; 
+            overflow-y: auto; 
+        }
+
+        .stack-item {
+            width: 80%;
+            height: 40px;
+            margin: 5px;
+            line-height: 40px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            font-family: 'Roboto Mono', monospace;
+            color: #161b22; 
+            border-radius: 4px; 
+            text-align: center;
+            animation: push-animation 0.3s ease-out;
+            box-shadow: none; 
+        }
+        
+        /* Keep stack item colors */
+        .stack-item.paren { background-color: #f1e05a; }
+        .stack-item.bracket { background-color: #58a6ff; }
+        .stack-item.brace { background-color: #ff7b72; }
+
+        #result {
+            font-size: 1.3rem;
+            font-weight: 700;
+            height: 30px; 
+        }
+        .balanced { color: #2ea043; } 
+        .unbalanced { color: #da3633; } 
+        
+        .balanced::after, .unbalanced::after {
+            content: '_';
+            opacity: 1;
+            animation: blink 1s step-end infinite;
+        }
+
+        /* Keyframe animations (unchanged, blink added) */
+        @keyframes push-animation { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pop-animation { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-30px); } }
+        @keyframes blink { from, to { opacity: 1; } 50% { opacity: 0; } }
+
+        /* Scrollbar styles */
+        .stack-container::-webkit-scrollbar { width: 8px; }
+        .stack-container::-webkit-scrollbar-track { background: #0d1117; }
+        .stack-container::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
+        .stack-container::-webkit-scrollbar-thumb:hover { background: #58a6ff; }
+  </style>
+</head>
+<body>
+
+    <canvas id="networkBackground"></canvas><div class="container">
+        <h2>Visual Balanced Parenthesis Checker</h2>
+        
+        <textarea id="expressionInput" rows="2" placeholder="e.g., ({[]})"></textarea>
+        
+        <div id="controls">
+            <button id="startButton">Start</button>
+            <button id="nextButton">Next Step</button>
+            <button id="resetButton">Reset</button>
+        </div>
+
+        <div id="expressionDisplay"></div>
+        <div id="result"></div>
+        
+        <div class="stack-container" id="stackVisual">
+            </div>
+    </div>
+
+    <script>
+        // --- Get DOM Elements ---
+        const inputEl = document.getElementById("expressionInput");
+        const startButton = document.getElementById("startButton");
+        const nextButton = document.getElementById("nextButton");
+        const resetButton = document.getElementById("resetButton");
+        const expressionDisplay = document.getElementById("expressionDisplay");
+        const resultDiv = document.getElementById("result");
+        const stackVisual = document.getElementById("stackVisual");
+
+        // --- State Variables ---
+        let expression = "";
+        let currentIndex = 0;
+        const stack = []; // This is our logical stack
+        const bracketMap = { ")": "(", "]": "[", "}": "{" };
+        const openingBrackets = new Set(["(", "[", "{"]);
+
+        // --- Event Listeners ---
+        startButton.addEventListener("click", startSimulation);
+        nextButton.addEventListener("click", nextStep);
+        resetButton.addEventListener("click", resetSimulation);
+
+        // --- Core Functions ---
+
+        function startSimulation() {
+            expression = inputEl.value;
+            if (expression.length === 0) return;
+
+            // Setup UI
+            inputEl.disabled = true;
+            startButton.style.display = "none";
+            nextButton.style.display = "block";
+            resultDiv.innerHTML = "";
+            currentIndex = 0;
+            stack.length = 0;
+            stackVisual.innerHTML = "";
+
+            updateExpressionDisplay();
+        }
+
+        function resetSimulation() {
+            // Reset all state
+            expression = "";
+            currentIndex = 0;
+            stack.length = 0;
+            
+            // Reset UI
+            inputEl.disabled = false;
+            inputEl.value = "";
+            startButton.style.display = "block";
+            nextButton.style.display = "none";
+            expressionDisplay.innerHTML = "";
+            resultDiv.innerHTML = "";
+            stackVisual.innerHTML = "";
+            resultDiv.className = "";
+        }
+
+        function nextStep() {
+            // Check if we are done
+            if (currentIndex >= expression.length) {
+                finishSimulation();
+                return;
+            }
+
+            const char = expression[currentIndex];
+            let isUnbalanced = false;
+
+            if (openingBrackets.has(char)) {
+                // --- PUSH ---
+                stack.push(char);
+                visualPush(char);
+                resultDiv.innerHTML = `Pushing <strong>${char}</strong>`;
+                resultDiv.className = "";
+
+            } else if (bracketMap[char]) {
+                // --- POP ---
+                if (stack.length === 0) {
+                    // Unbalanced: Closing bracket with no opener
+                    isUnbalanced = true;
+                    resultDiv.innerHTML = `Unbalanced Expression<br> Found <strong>${char}</strong> but stack is empty!`;
+                } else {
+                    const topElement = stack.pop();
+                    if (topElement !== bracketMap[char]) {
+                        // Unbalanced: Mismatch
+                        isUnbalanced = true;
+                        resultDiv.innerHTML = `Unbalanced Expression<br>Found <strong>${char}</strong>, but top of stack is <strong>${topElement}</strong>!`;
+                    } else {
+                        // Successful Pop
+                        visualPop();
+                        resultDiv.innerHTML = `Popping <strong>${topElement}</strong> (matches <strong>${char}</strong>)`;
+                        resultDiv.className = "";
+                    }
+                }
+            } else {
+                // Ignore other characters
+                resultDiv.innerHTML = `Ignoring <strong>${char}</strong>`;
+                resultDiv.className = "";
+            }
+
+            // Move to the next character
+            currentIndex++;
+            updateExpressionDisplay();
+
+            if (isUnbalanced) {
+                // Stop the simulation on error
+                resultDiv.className = "unbalanced";
+                nextButton.style.display = "none";
+            }
+        }
+
+        function finishSimulation() {
+            if (stack.length === 0) {
+                resultDiv.innerHTML = "Result: Balanced Expression";
+                resultDiv.className = "balanced";
+            } else {
+                resultDiv.innerHTML = "Result: Unbalanced Expression (Stack is not empty)";
+                resultDiv.className = "unbalanced";
+            }
+            nextButton.style.display = "none";
+        }
+
+        // --- Visual Helper Functions ---
+
+        function updateExpressionDisplay() {
+            // Show the expression with the current char highlighted
+            if (currentIndex >= expression.length) {
+                expressionDisplay.innerHTML = expression;
+                return;
+            }
+            
+            const before = expression.substring(0, currentIndex);
+            const current = expression.charAt(currentIndex);
+            const after = expression.substring(currentIndex + 1);
+            
+            expressionDisplay.innerHTML = `${before}<span class="highlight">${current}</span>${after}`;
+        }
+
+        function visualPush(char) {
+            const item = document.createElement("div");
+            item.className = "stack-item";
+            item.textContent = char;
+
+            // Add color class
+            if (char === '(') item.classList.add("paren");
+            else if (char === '[') item.classList.add("bracket");
+            else if (char === '{') item.classList.add("brace");
+
+            stackVisual.appendChild(item);
+          stackVisual.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function visualPop() {
+            const item = stackVisual.lastElementChild;
+            if (item) {
+                // Add pop animation class
+                item.classList.add("pop-animation");
+                
+                // Remove the element from DOM after the animation finishes
+                setTimeout(() => {
+                    if (item.parentNode === stackVisual) {
+                         stackVisual.removeChild(item);
+                    }
+                }, 300); // 300ms matches animation duration
+            }
+        }
+      // --- Network Background Canvas Script ---
+        const canvas = document.getElementById('networkBackground');
+        const ctx = canvas.getContext('2d');
+
+        let width, height, particles;
+        const particleCount = 70; // Number of dots
+        const lineDistance = 120; // Max distance for lines
+
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            createParticles();
+        }
+
+        function createParticles() {
+            particles = [];
+            for (let i = 0; i < particleCount; i++) {
+                particles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    vx: (Math.random() - 0.5) * 1, // small velocity x
+                    vy: (Math.random() - 0.5) * 1  // small velocity y
+                });
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, width, height); // Clear the canvas
+
+            // Draw particles
+            ctx.fillStyle = '#58a6ff'; // Bright blue for particles
+            particles.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2); // Small dots
+                ctx.fill();
+            });
+
+            // Draw lines between nearby particles
+            ctx.strokeStyle = '#58a6ff'; // Bright blue for lines
+            ctx.lineWidth = 0.3; // Thin lines
+            for (let i = 0; i < particleCount; i++) {
+                for (let j = i + 1; j < particleCount; j++) {
+                    const p1 = particles[i];
+                    const p2 = particles[j];
+                    const distance = Math.sqrt(Math.pow(p2.x - p1.x, 2) + Math.pow(p2.y - p1.y, 2));
+
+                    if (distance < lineDistance) {
+                        ctx.beginPath();
+                        ctx.moveTo(p1.x, p1.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        // Make lines fade out with distance
+                        ctx.globalAlpha = 1 - (distance / lineDistance);
+                        ctx.stroke();
+                        ctx.globalAlpha = 1; // Reset alpha
+                    }
+                }
+            }
+
+            // Update particle positions
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+
+                // Wrap particles around the canvas edges
+                if (p.x < 0) p.x = width;
+                if (p.x > width) p.x = 0;
+                if (p.y < 0) p.y = height;
+                if (p.y > height) p.y = 0;
+            });
+
+            requestAnimationFrame(draw); // Loop the drawing
+        }
+
+        // Initial setup
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas(); // Set initial size and create particles
+        requestAnimationFrame(draw); // Start the animation
+
+    </script>
+
+</body>
+</html>
