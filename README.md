@@ -1,8 +1,8 @@
 # ValidParen Simulator
 
-[https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white]
-[https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white]
-[https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black]
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 
 An interactive Data Structures & Algorithms (DSA) web visualizer that demonstrates how a **Stack** validates balanced parentheses, brackets, and braces (`()`, `[]`, `{}`) step by step.
 
@@ -50,9 +50,9 @@ An expression is **balanced** if and only if it satisfies **three core criteria*
 
 | Technology | Role |
 | :--- | :--- |
-| [https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white] | Semantic page structure and `<canvas>` element |
-| [https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white] | Flexbox layout, keyframe animations, and dark terminal UI |
-| [https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black] | Stack validation logic, DOM updates, and canvas particle physics |
+|![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white) | Semantic page structure and `<canvas>` element |
+|![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white) | Flexbox layout, keyframe animations, and dark terminal UI |
+|![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black) | Stack validation logic, DOM updates, and canvas particle physics |
 
 ---
 
